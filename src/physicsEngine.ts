@@ -1,8 +1,12 @@
+import { RELATIONSHIPS } from "./relationships"
+
 export const PHYSICS_CONFIG = {
   SPRING: 0.025,
   DAMPING: 0.85,
   REST_LENGTH: 90,
   REPULSION: 12000,
+  NEGATIVE_REPULSION: 1000,
+  NEGATIVE_MIN_DISTANCE: 80,
   INIT_RADIUS: 200,
   CENTER_X: 400,
   CENTER_Y: 300,
@@ -53,6 +57,18 @@ export function initializePhysics(cy: any) {
       
       // Use edge weight to scale spring force strength
       const weight = e.data("weight") || 0.5
+      let isNegative = e.data("negative")
+      
+      // If negative not explicitly set, check relationship type
+      if (isNegative === undefined) {
+        const relationType = e.data("relationType") || ""
+        const relationship = RELATIONSHIPS[relationType as keyof typeof RELATIONSHIPS]
+        isNegative = relationship?.negative || false
+      }
+      
+      // Negative relationships don't have spring forces - only repulsion
+      if (isNegative) return
+      
       const force = (dist - PHYSICS_CONFIG.REST_LENGTH) * PHYSICS_CONFIG.SPRING * weight
 
       const fx = (dx / dist) * force
@@ -94,6 +110,48 @@ export function initializePhysics(cy: any) {
         velocity[b.id()].y += fy
       }
     }
+
+    // Repulsion for negative relationships - scaled by weight
+    edges.forEach((e: any) => {
+      const weight = e.data("weight") || 0.5
+      let isNegative = e.data("negative")
+      
+      // If negative not explicitly set, check relationship type
+      if (isNegative === undefined) {
+        const relationType = e.data("relationType") || ""
+        const relationship = RELATIONSHIPS[relationType as keyof typeof RELATIONSHIPS]
+        isNegative = relationship?.negative || false
+      }
+      
+      if (!isNegative) return
+      
+      const s = e.source()
+      const t = e.target()
+      
+      const sx = s.position("x")
+      const sy = s.position("y")
+      const tx = t.position("x")
+      const ty = t.position("y")
+      
+      const dx = tx - sx
+      const dy = ty - sy
+      const dist = Math.sqrt(dx * dx + dy * dy) || 1
+      
+      // Target distance scales with weight - higher weight = farther apart
+      const targetDistance = PHYSICS_CONFIG.NEGATIVE_MIN_DISTANCE + weight * 100
+      
+      if (dist < targetDistance) {
+        const force = (targetDistance - dist) / targetDistance * PHYSICS_CONFIG.NEGATIVE_REPULSION * repulsionMultiplier
+
+        const fx = (dx / dist) * force
+        const fy = (dy / dist) * force
+
+        velocity[s.id()].x -= fx
+        velocity[s.id()].y -= fy
+        velocity[t.id()].x += fx
+        velocity[t.id()].y += fy
+      }
+    })
 
     // Apply motion
     nodes.forEach((n: any) => {

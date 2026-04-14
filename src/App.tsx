@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import cytoscape from "cytoscape"
 import { initializePhysics } from "./physicsEngine"
-import { characters } from "./characters"
+import { elements } from "./characters"
 import { getRelationship } from "./relationships"
 import { CharacterEditor } from "./CharacterEditor"
 
@@ -16,6 +16,7 @@ export default function App() {
   const graphRef = useRef<HTMLDivElement>(null)
   const cyRef = useRef<any>(null)
   const [selectedNode, setSelectedNode] = useState<CharacterData | null>(null)
+  const [selectedEdge, setSelectedEdge] = useState<any>(null)
   const [relatedCharacters, setRelatedCharacters] = useState<any[]>([])
   const [addRelationshipMode, setAddRelationshipMode] = useState(false)
   const [selectedRelationType, setSelectedRelationType] = useState("COWORKER")
@@ -23,6 +24,7 @@ export default function App() {
   // Use refs to track current state in event handlers
   const stateRef = useRef({
     selectedNode,
+    selectedEdge,
     addRelationshipMode,
     selectedRelationType,
   })
@@ -31,10 +33,11 @@ export default function App() {
   useEffect(() => {
     stateRef.current = {
       selectedNode,
+      selectedEdge,
       addRelationshipMode,
       selectedRelationType,
     }
-  }, [selectedNode, addRelationshipMode, selectedRelationType])
+  }, [selectedNode, selectedEdge, addRelationshipMode, selectedRelationType])
 
   useEffect(() => {
     if (!graphRef.current) return
@@ -42,7 +45,7 @@ export default function App() {
     const cy = cytoscape({
       container: graphRef.current,
 
-      elements: characters,
+      elements: elements,
 
       style: [
         {
@@ -88,6 +91,7 @@ export default function App() {
       const relationship = getRelationship(relationType)
       edge.data("color", relationship.color)
       edge.data("weight", relationship.weight)
+      edge.data("negative", relationship.negative)
     })
 
     // Handle node selection
@@ -117,21 +121,42 @@ export default function App() {
           const edge = cy.$(`#${newEdgeId}`)
           edge.data("color", relationship.color)
           edge.data("weight", relationship.weight)
+          edge.data("negative", relationship.negative)
           
           setAddRelationshipMode(false)
           updateRelatedCharacters(state.selectedNode.id, cy)
         }
       } else {
         // Normal selection mode
+        setSelectedEdge(null)
         setSelectedNode(data)
         updateRelatedCharacters(data.id, cy)
       }
+    })
+
+    cy.on("tap", "edge", (evt: any) => {
+      const edge = evt.target
+      const data = edge.data()
+      const relationType = data.relationType || "NEUTRAL"
+      const relationship = getRelationship(relationType)
+      
+      setSelectedNode(null)
+      setSelectedEdge({
+        id: data.id,
+        source: data.source,
+        target: data.target,
+        relationType: data.relationType,
+        color: data.color,
+        weight: data.weight,
+        negative: data.negative !== undefined ? data.negative : relationship.negative,
+      })
     })
 
     cy.on("tap", (evt: any) => {
       if (evt.target === cy) {
         setAddRelationshipMode(false)
         setSelectedNode(null)
+        setSelectedEdge(null)
       }
     })
 
@@ -205,6 +230,20 @@ export default function App() {
     setSelectedNode({ ...selectedNode, description: value })
   }
 
+  const handleChangeEdgeColor = (edgeId: string, color: string) => {
+    if (!cyRef.current) return
+    const edge = cyRef.current.$(`#${edgeId}`)
+    edge.data("color", color)
+    setSelectedEdge((prev: any) => (prev ? { ...prev, color } : null))
+  }
+
+  const handleChangeEdgeWeight = (edgeId: string, weight: number) => {
+    if (!cyRef.current) return
+    const edge = cyRef.current.$(`#${edgeId}`)
+    edge.data("weight", weight)
+    setSelectedEdge((prev: any) => (prev ? { ...prev, weight } : null))
+  }
+
   return (
     <div className="grid h-screen grid-cols-[260px_1fr_320px] bg-slate-950 text-white">
       <aside className="border-r border-slate-800 p-4">
@@ -218,6 +257,7 @@ export default function App() {
       <aside className="border-l border-slate-800 p-4 overflow-y-auto">
         <CharacterEditor
           selectedNode={selectedNode}
+          selectedEdge={selectedEdge}
           relatedCharacters={relatedCharacters}
           addRelationshipMode={addRelationshipMode}
           selectedRelationType={selectedRelationType}
@@ -227,6 +267,8 @@ export default function App() {
           onDescriptionChange={handleDescriptionChange}
           onRemoveRelationship={handleRemoveRelationshipFromEditor}
           onChangeRelationshipType={handleChangeRelationshipType}
+          onChangeEdgeColor={handleChangeEdgeColor}
+          onChangeEdgeWeight={handleChangeEdgeWeight}
         />
       </aside>
     </div>

@@ -1,4 +1,4 @@
-export const characters = [
+export const elements = [
   // LEADERSHIP (12)
   { data: { id: "king", label: "King", description: "Sovereign ruler of the realm, burden of governance and dynastic succession" } },
   { data: { id: "queen", label: "Queen", description: "Queen consort, strategist and voice of reason in affairs of state" } },
@@ -196,4 +196,8 @@ export const characters = [
   { data: { id: "e108", source: "guard_commander", target: "general", relationType: "ALLIES" } },
   { data: { id: "e109", source: "treasurer", target: "banker", relationType: "COWORKER" } },
   { data: { id: "e111", source: "bootlegger", target: "merchant_lord", relationType: "UNDERLINK" } },
+  { data: { id: "e115", source: "cleric", target: "necromancer", relationType: "DISLIKE" } },
+  { data: { id: "e116", source: "scholar", target: "crime_boss", relationType: "DISLIKE" } },
+  { data: { id: "e117", source: "paladin_cleric", target: "assassin", relationType: "DISLIKE" } },
+  { data: { id: "e118", source: "druid", target: "siege_engineer", relationType: "DISLIKE" } },
 ]
