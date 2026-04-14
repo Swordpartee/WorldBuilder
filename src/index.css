@@ -1,0 +1,38 @@
+@import "tailwindcss";
+
+/* Dark theme styling for select elements */
+select.dark-select,
+select {
+  color-scheme: dark;
+}
+
+select.dark-select option,
+select option {
+  background-color: #1e293b;
+  color: #ffffff;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(30, 41, 59, 0.3);
+}
+
+::-webkit-scrollbar-thumb {
+  background: #475569;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #64748b;
+}
+
+/* Firefox scrollbar */
+* {
+  scrollbar-color: #475569 rgba(30, 41, 59, 0.3);
+  scrollbar-width: thin;
+}
